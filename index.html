@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>사서 선생님의 독서 기록장</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f5f0e1; /* Warm beige */
+            color: #4a3c31; /* Deep brown text */
+        }
+        .title-font {
+            font-family: 'Nanum Myeongjo', serif;
+        }
+        .book-card {
+            background-color: #fffaf0;
+            border: 1px solid #dcd3bd;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        input, textarea {
+            background-color: #ffffff;
+            border: 1px solid #dcd3bd !important;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #a67c52 !important;
+            box-shadow: 0 0 0 2px rgba(166, 124, 82, 0.2);
+        }
+        .btn-submit {
+            background-color: #8b5e3c;
+            transition: all 0.3s ease;
+        }
+        .btn-submit:hover {
+            background-color: #6f4a2f;
+        }
+        #loadingOverlay {
+            background: rgba(245, 240, 225, 0.8);
+            backdrop-filter: blur(2px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full book-card rounded-2xl p-8 md:p-10 relative overflow-hidden">
+        <!-- Decoration SVG Icon -->
+        <div class="absolute top-0 right-0 p-4 opacity-10">
+            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811V2.828zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492V2.687zM8 1.783C7.015.936 5.587.81 4.287.94c-1.514.153-3.042.672-3.994 1.105A.5.5 0 0 0 0 2.5v11a.5.5 0 0 0 .707.455c.882-.4 2.303-.881 3.68-1.02 1.409-.142 2.59.087 3.223.877a.5.5 0 0 0 .78 0c.633-.79 1.814-1.019 3.222-.877 1.378.139 2.8.62 3.681 1.02A.5.5 0 0 0 16 13.5v-11a.5.5 0 0 0-.293-.455c-.952-.433-2.48-.952-3.994-1.105C10.413.81 8.985.936 8 1.783z"/>
+            </svg>
+        </div>
+
+        <header class="text-center mb-8">
+            <h1 class="title-font text-3xl font-bold mb-2">사서 선생님의 책방</h1>
+            <p class="text-sm text-stone-500">읽은 책의 마음을 한 줄 한 줄 기록해보세요.</p>
+        </header>
+
+        <form id="reviewForm" class="space-y-5">
+            <div>
+                <label class="block text-sm font-medium mb-1 ml-1">학번</label>
+                <input type="text" id="studentId" name="studentId" placeholder="예: 10101" required
+                    class="w-full px-4 py-2.5 rounded-lg text-sm">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium mb-1 ml-1">이름</label>
+                <input type="text" id="name" name="name" placeholder="학생 이름을 입력하세요" required
+                    class="w-full px-4 py-2.5 rounded-lg text-sm">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium mb-1 ml-1">책 제목</label>
+                <input type="text" id="bookTitle" name="bookTitle" placeholder="읽은 책 제목을 적어주세요" required
+                    class="w-full px-4 py-2.5 rounded-lg text-sm">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium mb-1 ml-1">감상평</label>
+                <textarea id="review" name="review" rows="5" placeholder="책을 읽고 어떤 느낌이 들었나요?" required
+                    class="w-full px-4 py-2.5 rounded-lg text-sm resize-none"></textarea>
+            </div>
+
+            <button type="submit" id="submitBtn"
+                class="w-full btn-submit text-white font-medium py-3 rounded-lg shadow-lg hover:shadow-xl transition-all">
+                감상문 제출하기
+            </button>
+        </form>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center rounded-2xl z-10">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-800 mb-4"></div>
+            <p class="text-amber-900 font-medium">선생님께 전달 중...</p>
+        </div>
+
+        <!-- Success Message -->
+        <div id="successMessage" class="hidden text-center py-10 space-y-4">
+            <div class="text-5xl">📖</div>
+            <h2 class="title-font text-2xl font-bold">제출 완료!</h2>
+            <p class="text-stone-600">감상문이 잘 전달되었습니다.<br>오늘도 마음이 쑥쑥 자라났네요.</p>
+            <button onclick="location.reload()" class="text-sm text-amber-700 underline pt-4">다른 책 기록하기</button>
+        </div>
+    </div>
+
+    <script>
+        // 선생님께서 제공해주신 Apps Script URL입니다.
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbwLG6im8ZGtOubks6bpWRl0IRBUF-QVNAeI69nA7lKDkXWO5urIhvB8bSW--RSTr3w/exec'; 
+
+        const form = document.getElementById('reviewForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const successMessage = document.getElementById('successMessage');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // UI 상태 변경
+            loadingOverlay.classList.remove('hidden');
+            submitBtn.disabled = true;
+
+            const formData = {
+                studentId: document.getElementById('studentId').value,
+                name: document.getElementById('name').value,
+                bookTitle: document.getElementById('bookTitle').value,
+                review: document.getElementById('review').value
+            };
+
+            try {
+                // Apps Script로 데이터 전송
+                // fetch를 사용할 때 no-cors 모드는 결과 확인이 어렵지만 
+                // 간단한 데이터 전송에는 가장 안정적입니다.
+                await fetch(scriptURL, {
+                    method: 'POST',
+                    body: JSON.stringify(formData),
+                    mode: 'no-cors'
+                });
+
+                // 성공 연출
+                setTimeout(() => {
+                    form.classList.add('hidden');
+                    loadingOverlay.classList.add('hidden');
+                    successMessage.classList.remove('hidden');
+                }, 1000);
+
+            } catch (error) {
+                console.error('Error!', error.message);
+                alert('앗! 제출 중에 오류가 생겼어요. 다시 시도해주거나 선생님께 문의해주세요.');
+                loadingOverlay.classList.add('hidden');
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
